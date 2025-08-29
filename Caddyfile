@@ -1,3 +1,4 @@
+# No auto redirect from http -> https
 {
   auto_https off
 }
@@ -11,13 +12,36 @@
     hide secret
   }
 
-  # relay /api/* to debug service
-  reverse_proxy /api/* debug:80
+  # The rule gets triggered, for headers that match any named ones
+  @allowedBots {
+    header User-Agent *curl*
+    header User-Agent *Mozilla*
+  }
 
-  # relay /prod/* but strip prod/
-  # to rest-server backend service
+  # Bots that DON'T match the mentioned options
+  # The rule get triggered, for headers that don't match
+  # any of the mentioned inside (e.g. wget hits, curl would NOT hit)
+  @forbiddenBots {
+    not header User-Agent *curl*
+    not header User-Agent *Mozilla*
+  }
+
+  # relay /api/* to debug service reverse_proxy /api/* debug:80
+  # matches bots that are NOT matching any of the forbiddenBots
+  # preserve /api/... when proxying
+  handle /api/* {
+    respond @forbiddenBots "Access denied" 403
+    reverse_proxy debug:80
+  }
+
+  # relay /prod/* but strip prod/ to rest-server backend service
+  # allow access if the header is one of the mentions in allowedBots
   handle_path /prod/* {
-    reverse_proxy backend:8000
+    reverse_proxy @allowedBots backend:8000
+    # if it doesn't contain any of forbiddenBots headers, give it access denied
+    # wget will get Access denied
+    # matches bots that are NOT matching any of the forbiddenBots
+    respond @forbiddenBots "Access denied!" 403
   }
 
   # redirect bare /prod to /prod/
@@ -26,7 +50,7 @@
   }
 
 
-
-#  respond "hello caddy"
+  ## Simple responds 
+  # respond "hello caddy"
 
 }

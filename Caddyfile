@@ -12,6 +12,8 @@
     hide secret
   }
 
+
+
   # The rule gets triggered, for headers that match any named ones
   @allowedBots {
     header User-Agent *curl*
@@ -26,6 +28,26 @@
     not header User-Agent *Mozilla*
   }
 
+
+  # Allow access for the following IP addresses
+  @allowed_ips {
+    remote_ip 172.22.0.1
+    remote_ip 192.168.2.19
+  }
+
+  # Deny access for the following IP addresses
+  @denied_ips {
+    remote_ip 172.22.0.1
+    remote_ip 192.168.2.19
+  }
+
+
+
+
+
+  ### --- DEBUG echo service --- ###
+  ##################################
+
   # relay /api/* to debug service reverse_proxy /api/* debug:80
   # matches bots that are NOT matching any of the forbiddenBots
   # preserve /api/... when proxying
@@ -33,6 +55,10 @@
     respond @forbiddenBots "Access denied" 403
     reverse_proxy debug:80
   }
+
+
+  ### --- Rest Server service Production --- ###
+  ##############################################
 
   # relay /prod/* but strip prod/ to rest-server backend service
   # allow access if the header is one of the mentions in allowedBots
@@ -49,6 +75,40 @@
     redir /prod/ 308
   }
 
+
+
+
+  ### --- Rest Server service Development --- ###
+  ###############################################
+
+  handle /denied {
+    handle @denied_ips {
+      respond "IP Access denied for /denied !" 403
+    }
+    # else respond for the handle
+    reverse_proxy debug:80
+  }
+
+  handle /allowed {
+    handle @allowed_ips {
+      reverse_proxy debug:80
+    }
+    # else respond for the handle
+    respond "IP Access denied for /allowed !" 403
+  }
+  # relay /dev/* but strip dev/ to rest-server backend service
+  handle_path /dev/* {
+    handle @allowed_ips {
+      reverse_proxy dev:8000
+    }
+    # else respond for the handle
+    respond "IP Access denied!" 403
+  }
+
+  # redirect bare /dev to /dev/
+  handle /dev {
+    redir /dev/ 308
+  }
 
   ## Simple responds 
   # respond "hello caddy"

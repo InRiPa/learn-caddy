@@ -1,9 +1,17 @@
 services:
   backend:
     image: core.dataspace-x.mywire.org/semicon-x/simplerest-server:latest
-    container_name: rest-server
+    container_name: rest-server-prod
     ports:
       - 127.0.0.1:9090:8000
+    environment:
+      - NODE_ENV=production
+
+  dev:
+    image: core.dataspace-x.mywire.org/semicon-x/simplerest-server:latest
+    container_name: rest-server-dev
+    ports:
+      - 127.0.0.1:9091:8000
     environment:
       - NODE_ENV=production
 

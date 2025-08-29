@@ -1,0 +1,32 @@
+{
+  auto_https off
+}
+
+:80, :443 {
+  encode zstd gzip
+  templates
+  root * /static
+  file_server {
+    browse
+    hide secret
+  }
+
+  # relay /api/* to debug service
+  reverse_proxy /api/* debug:80
+
+  # relay /prod/* but strip prod/
+  # to rest-server backend service
+  handle_path /prod/* {
+    reverse_proxy backend:8000
+  }
+
+  # redirect bare /prod to /prod/
+  handle /prod {
+    redir /prod/ 308
+  }
+
+
+
+#  respond "hello caddy"
+
+}

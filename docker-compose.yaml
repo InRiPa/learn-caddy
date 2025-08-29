@@ -1,0 +1,30 @@
+services:
+  backend:
+    image: core.dataspace-x.mywire.org/semicon-x/simplerest-server:latest
+    container_name: rest-server
+    ports:
+      - 127.0.0.1:9090:8000
+    environment:
+      - NODE_ENV=production
+
+  debug:
+    image: sinawic/echo_server:latest
+    container_name: sinawic-echo-server
+    ports:
+      - 8080:80
+    environment:
+      - NODE_ENV=production
+
+  caddy:
+    image: caddy:2.10.2
+    container_name: caddy
+    environment:
+      - TZ=Europe/Berlin
+    ports:
+      - 127.0.0.1:80:80
+      - 127.0.0.1:443:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./data:/data
+      - ./config:/config
+      - ./static:/static
